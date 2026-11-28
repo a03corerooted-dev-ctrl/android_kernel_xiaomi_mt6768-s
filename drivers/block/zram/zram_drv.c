@@ -1136,6 +1136,7 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 {
 	unsigned long handle_old, handle_new;
 	unsigned int comp_len_old, comp_len_new, best_len;
+	unsigned int class_index_old, class_index_new;
 	struct zcomp_strm *zstrm;
 	u32 prio, cur_prio, best_prio = 0;
 	void *src, *dst;
@@ -1149,6 +1150,7 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 		return 0;
 
 	comp_len_old = zram_get_obj_size(zram, index);
+	class_index_old = zs_lookup_class_index(zram->mem_pool, comp_len_old);
 	if (threshold && comp_len_old < threshold)
 		return 0;
 
@@ -1194,7 +1196,9 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 		if (ret)
 			continue;
 
-		if (comp_len_new < best_len &&
+		class_index_new = zs_lookup_class_index(zram->mem_pool, comp_len_new);
+		if (class_index_new < class_index_old &&
+		    comp_len_new < best_len &&
 		    comp_len_new < huge_class_size) {
 			best_len = comp_len_new;
 			best_prio = prio;
