@@ -1345,6 +1345,21 @@ static bool zspage_full(struct size_class *class, struct zspage *zspage)
 	return get_zspage_inuse(zspage) == class->objs_per_zspage;
 }
 
+/*
+ * Return the zsmalloc size-class index used for an object of @size bytes.
+ * zs_malloc() reserves additional space in every chunk for its handle, so
+ * account for the same overhead here when deciding whether recompression
+ * will actually move an object to a smaller allocation class.
+ */
+unsigned int zs_lookup_class_index(struct zs_pool *pool, unsigned int size)
+{
+	struct size_class *class;
+
+	class = pool->size_class[get_size_class_index(size + ZS_HANDLE_SIZE)];
+	return class->index;
+}
+EXPORT_SYMBOL_GPL(zs_lookup_class_index);
+
 unsigned long zs_get_total_pages(struct zs_pool *pool)
 {
 	return atomic_long_read(&pool->pages_allocated);
